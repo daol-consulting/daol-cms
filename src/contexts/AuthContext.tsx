@@ -2,6 +2,8 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User } from '@/types';
+import { supabase } from '@/lib/supabase';
+import { getCurrentUser } from '@/lib/auth-supabase';
 
 interface AuthContextType {
   user: User | null;
@@ -22,14 +24,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // 사용자 정보 조회
   const refreshUser = async () => {
     try {
-      const response = await fetch('/api/auth/me');
-      const result = await response.json();
-
-      if (result.success) {
-        setUser(result.data);
-      } else {
-        setUser(null);
-      }
+      const userData = await getCurrentUser();
+      setUser(userData);
     } catch (error) {
       console.error('사용자 정보 조회 오류:', error);
       setUser(null);
@@ -66,9 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // 로그아웃
   const logout = async () => {
     try {
-      await fetch('/api/auth/logout', {
-        method: 'POST',
-      });
+      await supabase.auth.signOut();
     } catch (error) {
       console.error('로그아웃 오류:', error);
     } finally {

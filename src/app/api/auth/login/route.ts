@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiResponse, UserSession } from '@/types';
-import { login } from '@/lib/auth';
+import { loginWithSupabase } from '@/lib/auth-supabase';
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
       }, { status: 400 });
     }
 
-    const session = await login(email, password);
+    const session = await loginWithSupabase(email, password);
 
     if (!session) {
       return NextResponse.json<ApiResponse<never>>({

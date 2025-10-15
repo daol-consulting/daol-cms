@@ -1,146 +1,159 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiResponse, Site } from '@/types';
-import { withPermission, AuthenticatedRequest } from '@/lib/auth-middleware';
-
-// 임시 데이터 (실제로는 데이터베이스에서 가져올 예정)
-const mockSites: Site[] = [
-  {
-    id: '1',
-    name: '클라이언트 A 사이트',
-    domain: 'client-a.daol.com',
-    description: '첫 번째 클라이언트 사이트',
-    layout: {
-      type: 'custom',
-      customLayout: {
-        sections: [
-          {
-            id: 'header',
-            type: 'header',
-            content: { logo: '', navigation: [] },
-            position: 1,
-            visible: true
-          },
-          {
-            id: 'hero',
-            type: 'hero',
-            content: { title: '', subtitle: '', backgroundImage: '' },
-            position: 2,
-            visible: true
-          }
-        ],
-        styles: {
-          primaryColor: '#3B82F6',
-          secondaryColor: '#1E40AF',
-          fontFamily: 'Inter'
-        }
-      }
-    },
-    settings: {
-      seo: {
-        title: '클라이언트 A 사이트',
-        description: '클라이언트 A의 웹사이트',
-        keywords: ['웹사이트', '클라이언트']
-      },
-      analytics: {},
-      social: {},
-      maintenance: { isMaintenanceMode: false }
-    },
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    userId: 'user1'
-  }
-];
+import { supabase } from '@/lib/supabase';
+import { getCurrentUser } from '@/lib/auth-supabase';
 
 // 사이트 목록 조회
-export const GET = withPermission('sites', 'read', async (req: AuthenticatedRequest) => {
+export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(req.url);
-    const userId = searchParams.get('userId');
+    // 현재 사용자 정보 조회
+    const user = await getCurrentUser();
     
-    if (!userId || userId !== req.user?.id) {
-      return NextResponse.json<ApiResponse<Site[]>>({
-        success: false,
-        error: '사용자 ID가 필요합니다.'
-      }, { status: 400 });
-    }
-
-    let userSites = mockSites;
-
-    // DAOL 계정이 아닌 경우 자신의 사이트만 조회
-    if (req.user?.role !== 'daol') {
-      userSites = mockSites.filter(site => site.userId === userId);
-    }
-
-    return NextResponse.json<ApiResponse<Site[]>>({
-      success: true,
-      data: userSites,
-      message: '사이트 목록을 성공적으로 조회했습니다.'
-    });
-  } catch (error) {
-    return NextResponse.json<ApiResponse<never>>({
-      success: false,
-      error: '서버 오류가 발생했습니다.'
-    }, { status: 500 });
-  }
-});
-
-// 새 사이트 생성
-export const POST = withPermission('sites', 'create', async (req: AuthenticatedRequest) => {
-  try {
-    const body = await req.json();
-    const { name, domain, description, userId } = body;
-
-    if (!name || !domain || !userId) {
+    if (!user) {
       return NextResponse.json<ApiResponse<never>>({
         success: false,
-        error: '필수 필드가 누락되었습니다.'
-      }, { status: 400 });
+        error: '인증이 필요합니다.'
+      }, { status: 401 });
     }
 
-    // 사용자가 자신의 사이트만 생성할 수 있는지 확인
-    if (req.user?.role !== 'daol' && userId !== req.user?.id) {
+    // 사용자의 사이트 목록 조회
+    let query = supabase
+      .from('sites')
+      .select(`
+        *,
+        user_sites (
+          user_id
+        )
+      `)
+      .order('created_at', { ascending: false });
+
+    // DAOL 관리자가 아닌 경우 자신의 사이트만 조회
+    if (user.role !== 'daol') {
+      query = query.eq('user_id', user.id);
+    }
+
+    const { data: sites, error } = await query;
+
+    if (error) {
+      console.error('사이트 목록 조회 오류:', error);
       return NextResponse.json<ApiResponse<never>>({
         success: false,
-        error: '자신의 사이트만 생성할 수 있습니다.'
-      }, { status: 403 });
+        error: '사이트 목록을 조회할 수 없습니다.'
+      }, { status: 500 });
     }
 
-    // 새 사이트 생성
-    const newSite: Site = {
-      id: Date.now().toString(),
-      name,
-      domain,
-      description,
-      layout: {
-        type: 'template',
-        templateId: 'default'
-      },
-      settings: {
-        seo: {
-          title: name,
-          description: description || '',
-          keywords: []
-        },
+    // Site 타입에 맞게 데이터 변환
+    const formattedSites: Site[] = sites?.map(site => ({
+      id: site.id,
+      name: site.name,
+      domain: site.domain,
+      description: site.description,
+      layout: site.layout || { type: 'template', templateId: 'default' },
+      settings: site.settings || {
+        seo: { title: '', description: '', keywords: [] },
         analytics: {},
         social: {},
         maintenance: { isMaintenanceMode: false }
       },
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      userId
-    };
+      createdAt: new Date(site.created_at),
+      updatedAt: new Date(site.updated_at),
+      userId: site.user_id
+    })) || [];
 
-    mockSites.push(newSite);
-
-    return NextResponse.json<ApiResponse<Site>>({
+    return NextResponse.json<ApiResponse<Site[]>>({
       success: true,
-      data: newSite,
-      message: '사이트가 성공적으로 생성되었습니다.'
-    }, { status: 201 });
+      data: formattedSites,
+      message: '사이트 목록을 성공적으로 조회했습니다.'
+    });
   } catch (error) {
+    console.error('사이트 목록 조회 오류:', error);
     return NextResponse.json<ApiResponse<never>>({
       success: false,
       error: '서버 오류가 발생했습니다.'
     }, { status: 500 });
   }
-});
+}
+
+// 새 사이트 생성
+export async function POST(request: NextRequest) {
+  try {
+    // 현재 사용자 정보 조회
+    const user = await getCurrentUser();
+    
+    if (!user) {
+      return NextResponse.json<ApiResponse<never>>({
+        success: false,
+        error: '인증이 필요합니다.'
+      }, { status: 401 });
+    }
+
+    const body = await request.json();
+    const { name, domain, description } = body;
+
+    if (!name || !domain) {
+      return NextResponse.json<ApiResponse<never>>({
+        success: false,
+        error: '사이트 이름과 도메인은 필수입니다.'
+      }, { status: 400 });
+    }
+
+    // 새 사이트 생성
+    const { data: newSite, error } = await supabase
+      .from('sites')
+      .insert({
+        name,
+        domain,
+        description,
+        user_id: user.id,
+        layout: {
+          type: 'template',
+          templateId: 'default'
+        },
+        settings: {
+          seo: {
+            title: name,
+            description: description || '',
+            keywords: []
+          },
+          analytics: {},
+          social: {},
+          maintenance: { isMaintenanceMode: false }
+        }
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('사이트 생성 오류:', error);
+      return NextResponse.json<ApiResponse<never>>({
+        success: false,
+        error: '사이트를 생성할 수 없습니다.'
+      }, { status: 500 });
+    }
+
+    // Site 타입에 맞게 데이터 변환
+    const formattedSite: Site = {
+      id: newSite.id,
+      name: newSite.name,
+      domain: newSite.domain,
+      description: newSite.description,
+      layout: newSite.layout,
+      settings: newSite.settings,
+      createdAt: new Date(newSite.created_at),
+      updatedAt: new Date(newSite.updated_at),
+      userId: newSite.user_id
+    };
+
+    return NextResponse.json<ApiResponse<Site>>({
+      success: true,
+      data: formattedSite,
+      message: '사이트가 성공적으로 생성되었습니다.'
+    }, { status: 201 });
+  } catch (error) {
+    console.error('사이트 생성 오류:', error);
+    return NextResponse.json<ApiResponse<never>>({
+      success: false,
+      error: '서버 오류가 발생했습니다.'
+    }, { status: 500 });
+  }
+}
