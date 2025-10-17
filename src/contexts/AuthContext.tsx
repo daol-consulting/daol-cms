@@ -7,18 +7,21 @@ import { getCurrentUser } from '@/lib/auth-supabase';
 
 interface AuthContextType {
   user: User | null;
+  token: string | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   hasPermission: (resource: string, action: string) => boolean;
   canAccessSite: (siteId: string) => boolean;
+  getAuthHeaders: () => Record<string, string>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   // 사용자 정보 조회
@@ -49,6 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (result.success) {
         setUser(result.data.user);
+        setToken(result.data.token);
         return true;
       } else {
         return false;
@@ -67,6 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.error('로그아웃 오류:', error);
     } finally {
       setUser(null);
+      setToken(null);
     }
   };
 
@@ -102,6 +107,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return user.sites.includes(siteId);
   };
 
+  // 인증 헤더 생성
+  const getAuthHeaders = (): Record<string, string> => {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
+    return headers;
+  };
+
   // 초기 로딩 시 사용자 정보 조회
   useEffect(() => {
     refreshUser();
@@ -109,12 +127,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const value: AuthContextType = {
     user,
+    token,
     loading,
     login,
     logout,
     refreshUser,
     hasPermission,
     canAccessSite,
+    getAuthHeaders,
   };
 
   return (

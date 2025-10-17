@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Site } from '@/types';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface AddSiteModalProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface AddSiteModalProps {
 }
 
 export default function AddSiteModal({ isOpen, onClose, onSiteAdded }: AddSiteModalProps) {
+  const { user, getAuthHeaders } = useAuth();
   const [formData, setFormData] = useState({
     name: '',
     domain: '',
@@ -29,12 +31,10 @@ export default function AddSiteModal({ isOpen, onClose, onSiteAdded }: AddSiteMo
       setLoading(true);
       const response = await fetch('/api/sites', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: getAuthHeaders(),
         body: JSON.stringify({
           ...formData,
-          userId: 'user1' // 실제로는 인증된 사용자 ID 사용
+          userId: user?.id
         }),
       });
 

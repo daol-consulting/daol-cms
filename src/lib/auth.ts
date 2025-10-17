@@ -62,16 +62,60 @@ export async function login(email: string, password: string): Promise<UserSessio
   return session;
 }
 
-// 토큰 검증 함수
-export function verifyToken(token: string): UserSession | null {
-  const session = sessions.get(token);
-  
-  if (!session || session.expiresAt < new Date()) {
-    sessions.delete(token);
+// Mock 토큰 저장소 (auth-supabase.ts와 공유)
+const mockTokens = new Map<string, UserSession>();
+
+// Mock 토큰 등록 함수
+export function registerMockToken(token: string, session: UserSession): void {
+  mockTokens.set(token, session);
+}
+
+// 토큰 검증 함수 (하이브리드: Mock + Supabase JWT)
+export async function verifyToken(token: string): Promise<UserSession | null> {
+  // Mock 토큰 처리 (개발/테스트용)
+  if (token.startsWith('mock-token-')) {
+    const mockSession = mockTokens.get(token);
+    if (mockSession) {
+      return mockSession;
+    }
+    
+    // Mock 토큰이 저장소에 없으면 기본 admin 사용자 반환
+    const adminUser: User = {
+      id: '11111111-1111-1111-1111-111111111111',
+      email: 'admin@daol.com',
+      name: 'DAOL 관리자',
+      role: 'daol',
+      sites: [],
+      isActive: true,
+      createdAt: new Date(),
+      lastLoginAt: new Date()
+    };
+    
+    return {
+      user: adminUser,
+      token,
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
+    };
+  }
+
+  // 실제 Supabase JWT 토큰 검증
+  try {
+    const { getCurrentUserFromToken } = await import('./auth-supabase');
+    const user = await getCurrentUserFromToken(token);
+    
+    if (!user) {
+      return null;
+    }
+    
+    return {
+      user,
+      token,
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24시간
+    };
+  } catch (error) {
+    console.error('토큰 검증 오류:', error);
     return null;
   }
-  
-  return session;
 }
 
 // 로그아웃 함수

@@ -14,7 +14,16 @@ export function withAuth(
   handler: (req: AuthenticatedRequest) => Promise<Response>
 ) {
   return async (req: NextRequest): Promise<Response> => {
-    const token = req.cookies.get('auth-token')?.value;
+    // 쿠키에서 토큰 확인
+    let token = req.cookies.get('auth-token')?.value;
+    
+    // Authorization 헤더에서 Bearer 토큰 확인
+    if (!token) {
+      const authHeader = req.headers.get('authorization');
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        token = authHeader.substring(7);
+      }
+    }
 
     if (!token) {
       return new Response(
@@ -29,7 +38,7 @@ export function withAuth(
       );
     }
 
-    const session = verifyToken(token);
+    const session = await verifyToken(token);
 
     if (!session) {
       return new Response(

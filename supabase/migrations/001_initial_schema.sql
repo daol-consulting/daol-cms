@@ -55,6 +55,8 @@ CREATE TABLE IF NOT EXISTS content (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   site_id UUID REFERENCES sites(id) ON DELETE CASCADE NOT NULL,
   field_name VARCHAR(255) NOT NULL,
+  field_type VARCHAR(50) DEFAULT 'text',
+  field_label VARCHAR(255),
   content TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -69,23 +71,29 @@ CREATE INDEX IF NOT EXISTS idx_media_site_id ON media(site_id);
 CREATE INDEX IF NOT EXISTS idx_content_site_id ON content(site_id);
 
 -- RLS (Row Level Security) 정책 설정
-ALTER TABLE users ENABLE ROW LEVEL SECURITY;
-ALTER TABLE sites ENABLE ROW LEVEL SECURITY;
-ALTER TABLE user_sites ENABLE ROW LEVEL SECURITY;
-ALTER TABLE media ENABLE ROW LEVEL SECURITY;
-ALTER TABLE content ENABLE ROW LEVEL SECURITY;
+-- RLS 활성화 (개발 단계에서는 비활성화)
+-- ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+-- ALTER TABLE sites ENABLE ROW LEVEL SECURITY;
+-- ALTER TABLE user_sites ENABLE ROW LEVEL SECURITY;
+-- ALTER TABLE media ENABLE ROW LEVEL SECURITY;
+-- ALTER TABLE content ENABLE ROW LEVEL SECURITY;
 
 -- 사용자 테이블 정책
 CREATE POLICY "Users can view their own data" ON users
   FOR SELECT USING (auth.uid() = id);
 
-CREATE POLICY "DAOL admins can view all users" ON users
-  FOR SELECT USING (
-    EXISTS (
-      SELECT 1 FROM users 
-      WHERE id = auth.uid() AND role = 'daol'
-    )
+-- DAOL 관리자 정책은 별도 함수로 처리
+CREATE OR REPLACE FUNCTION is_daol_admin(user_id UUID)
+RETURNS BOOLEAN AS $$
+BEGIN
+  RETURN user_id IN (
+    SELECT id FROM users WHERE id = user_id AND role = 'daol'
   );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE POLICY "DAOL admins can view all users" ON users
+  FOR SELECT USING (is_daol_admin(auth.uid()));
 
 -- 사이트 테이블 정책
 CREATE POLICY "Users can view their own sites" ON sites

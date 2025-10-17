@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiResponse, Site } from '@/types';
 import { supabase } from '@/lib/supabase';
-import { getCurrentUser } from '@/lib/auth-supabase';
+import { withAuth, AuthenticatedRequest } from '@/lib/auth-middleware';
 
 // 사이트 목록 조회
-export async function GET(request: NextRequest) {
+export const GET = withAuth(async (req: AuthenticatedRequest) => {
   try {
-    // 현재 사용자 정보 조회
-    const user = await getCurrentUser();
+    const user = req.user;
     
     if (!user) {
       return NextResponse.json<ApiResponse<never>>({
@@ -16,7 +15,7 @@ export async function GET(request: NextRequest) {
       }, { status: 401 });
     }
 
-    // 사용자의 사이트 목록 조회
+    // Supabase에서 사이트 목록 조회
     let query = supabase
       .from('sites')
       .select(`
@@ -43,7 +42,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Site 타입에 맞게 데이터 변환
-    const formattedSites: Site[] = sites?.map(site => ({
+    const formattedSites: Site[] = (sites || []).map(site => ({
       id: site.id,
       name: site.name,
       domain: site.domain,
@@ -58,7 +57,7 @@ export async function GET(request: NextRequest) {
       createdAt: new Date(site.created_at),
       updatedAt: new Date(site.updated_at),
       userId: site.user_id
-    })) || [];
+    }));
 
     return NextResponse.json<ApiResponse<Site[]>>({
       success: true,
@@ -72,13 +71,12 @@ export async function GET(request: NextRequest) {
       error: '서버 오류가 발생했습니다.'
     }, { status: 500 });
   }
-}
+});
 
 // 새 사이트 생성
-export async function POST(request: NextRequest) {
+export const POST = withAuth(async (req: AuthenticatedRequest) => {
   try {
-    // 현재 사용자 정보 조회
-    const user = await getCurrentUser();
+    const user = req.user;
     
     if (!user) {
       return NextResponse.json<ApiResponse<never>>({
@@ -87,7 +85,7 @@ export async function POST(request: NextRequest) {
       }, { status: 401 });
     }
 
-    const body = await request.json();
+    const body = await req.json();
     const { name, domain, description } = body;
 
     if (!name || !domain) {
@@ -97,7 +95,7 @@ export async function POST(request: NextRequest) {
       }, { status: 400 });
     }
 
-    // 새 사이트 생성
+    // Supabase에 새 사이트 생성
     const { data: newSite, error } = await supabase
       .from('sites')
       .insert({
@@ -156,4 +154,4 @@ export async function POST(request: NextRequest) {
       error: '서버 오류가 발생했습니다.'
     }, { status: 500 });
   }
-}
+});

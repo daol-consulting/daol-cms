@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Button, Input, Card } from '@/components/ui';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function LoginPage() {
   const [formData, setFormData] = useState({
@@ -12,6 +14,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const router = useRouter();
+  const { login } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,21 +28,13 @@ export default function LoginPage() {
       setLoading(true);
       setError('');
 
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
-      });
+      const result = await login(formData.email, formData.password);
 
-      const result = await response.json();
-
-      if (result.success) {
+      if (result) {
         // 로그인 성공 시 대시보드로 이동
         router.push('/dashboard');
       } else {
-        setError(result.error || '로그인에 실패했습니다.');
+        setError('잘못된 이메일 또는 비밀번호입니다.');
       }
     } catch (error) {
       console.error('로그인 오류:', error);
@@ -135,6 +130,16 @@ export default function LoginPage() {
             </div>
           </div>
         </Card>
+
+        {/* 회원가입 링크 */}
+        <div className="text-center">
+          <p className="text-sm text-gray-600">
+            계정이 없으신가요?{' '}
+            <Link href="/register" className="font-medium text-blue-600 hover:text-blue-500">
+              회원가입하기
+            </Link>
+          </p>
+        </div>
 
         {/* 푸터 */}
         <div className="text-center text-sm text-gray-500">

@@ -13,7 +13,7 @@ import MediaUploadModal from '@/components/MediaUploadModal';
 import MediaLibraryModal from '@/components/MediaLibraryModal';
 
 function DashboardContent() {
-  const { user, logout, hasPermission, canAccessSite } = useAuth();
+  const { user, logout, hasPermission, canAccessSite, getAuthHeaders } = useAuth();
   const router = useRouter();
   const [sites, setSites] = useState<Site[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,7 +34,9 @@ function DashboardContent() {
     
     try {
       setLoading(true);
-      const response = await fetch(`/api/sites?userId=${user.id}`);
+      const response = await fetch(`/api/sites?userId=${user.id}`, {
+        headers: getAuthHeaders()
+      });
       const result = await response.json();
       
       if (result.success) {
@@ -234,6 +236,15 @@ function DashboardContent() {
                         )}
                       </div>
                       <div className="flex space-x-2">
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            router.push(`/site/${site.id}/edit`);
+                          }}
+                          className="text-green-600 hover:text-green-700 text-sm font-medium"
+                        >
+                          콘텐츠 편집
+                        </button>
                         {hasPermission('sites', 'update') && (
                           <button 
                             onClick={(e) => {

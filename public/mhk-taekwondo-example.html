@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MHK 태권도원</title>
+    
+    <!-- DAOL CMS 설정 -->
+    <script>
+        window.daolCMSConfig = {
+            apiUrl: 'http://localhost:3000/api',
+            siteId: 'b080adcd-1283-4151-9b9f-21e3456812b4',
+            cacheTimeout: 5 * 60 * 1000 // 5분
+        };
+    </script>
+    
+    <!-- DAOL CMS SDK -->
+    <script src="/cms-sdk.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans KR', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        /* 헤더 */
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 80px 0;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        /* 소개 섹션 */
+        .about {
+            padding: 80px 0;
+            background: #f8f9fa;
+        }
+        
+        .about h2 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 40px;
+            color: #1e3c72;
+        }
+        
+        .about-content {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            font-size: 1.1rem;
+            line-height: 1.8;
+        }
+        
+        /* 클래스 섹션 */
+        .classes {
+            padding: 80px 0;
+            background: white;
+        }
+        
+        .classes h2 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 40px;
+            color: #1e3c72;
+        }
+        
+        .class-info {
+            background: #f8f9fa;
+            padding: 40px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 5px solid #1e3c72;
+        }
+        
+        /* 연락처 섹션 */
+        .contact {
+            padding: 80px 0;
+            background: #1e3c72;
+            color: white;
+            text-align: center;
+        }
+        
+        .contact h2 {
+            font-size: 2.5rem;
+            margin-bottom: 40px;
+        }
+        
+        .contact-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 40px;
+            margin-top: 40px;
+        }
+        
+        .contact-item {
+            background: rgba(255,255,255,0.1);
+            padding: 30px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .contact-item h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #ffd700;
+        }
+        
+        /* 팝업 */
+        .popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .popup-content {
+            background: white;
+            padding: 50px;
+            border-radius: 15px;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            animation: popupSlideIn 0.3s ease-out;
+        }
+        
+        @keyframes popupSlideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .popup h2 {
+            color: #1e3c72;
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+        }
+        
+        .popup p {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            color: #666;
+        }
+        
+        .popup-close {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s ease;
+        }
+        
+        .popup-close:hover {
+            background: #c82333;
+        }
+        
+        /* 반응형 */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .header p {
+                font-size: 1rem;
+            }
+            
+            .about h2, .classes h2, .contact h2 {
+                font-size: 2rem;
+            }
+            
+            .about-content, .class-info {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 헤더 -->
+    <header class="header">
+        <div class="container">
+            <h1 data-daol-field="main-title">MHK 태권도원에 오신 것을 환영합니다</h1>
+            <p data-daol-field="main-subtitle">전통 태권도와 현대 무술의 조화를 통해 건강한 몸과 마음을 기르세요.</p>
+        </div>
+    </header>
+
+    <!-- 소개 섹션 -->
+    <section class="about">
+        <div class="container">
+            <h2>태권도원 소개</h2>
+            <div class="about-content">
+                <p data-daol-field="about-text">MHK 태권도원은 20년의 전통을 자랑하는 태권도 도장입니다. 어린이부터 성인까지 누구나 즐겁게 배울 수 있는 프로그램을 제공하며, 신체 발달과 정신 수양을 동시에 추구합니다.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 클래스 안내 -->
+    <section class="classes">
+        <div class="container">
+            <h2 data-daol-field="class-title">클래스 안내</h2>
+            <div class="class-info">
+                <p data-daol-field="class-description">초급반, 중급반, 고급반으로 나누어 체계적인 수업을 진행합니다. 개인별 수준에 맞는 맞춤형 교육을 제공합니다.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 연락처 -->
+    <section class="contact">
+        <div class="container">
+            <h2>연락처</h2>
+            <div class="contact-info">
+                <div class="contact-item">
+                    <h3>📞 전화번호</h3>
+                    <p data-daol-field="contact-phone">02-1234-5678</p>
+                </div>
+                <div class="contact-item">
+                    <h3>📧 이메일</h3>
+                    <p data-daol-field="contact-email">info@mhk-taekwondo.com</p>
+                </div>
+                <div class="contact-item">
+                    <h3>📍 주소</h3>
+                    <p data-daol-field="contact-address">서울시 강남구 테헤란로 123, MHK 빌딩 3층</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 팝업 -->
+    <div class="popup" id="popup">
+        <div class="popup-content">
+            <h2 data-daol-field="popup-title">🎉 신규 프로그램 오픈!</h2>
+            <p data-daol-field="popup-message">어린이 태권도 기초반이 새롭게 시작됩니다! 12월까지 할인가로 모집 중입니다. 지금 바로 문의하세요!</p>
+            <button class="popup-close" onclick="closePopup()">닫기</button>
+        </div>
+    </div>
+
+    <script>
+        // 팝업 제어 함수
+        function openPopup() {
+            document.getElementById('popup').style.display = 'flex';
+        }
+
+        function closePopup() {
+            document.getElementById('popup').style.display = 'none';
+        }
+
+        // ESC 키로 팝업 닫기
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closePopup();
+            }
+        });
+
+        // 페이지 로드 후 3초 뒤 팝업 자동 표시
+        setTimeout(openPopup, 3000);
+        
+        // 팝업 외부 클릭 시 닫기
+        document.getElementById('popup').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closePopup();
+            }
+        });
+    </script>
+</body>
+</html>
